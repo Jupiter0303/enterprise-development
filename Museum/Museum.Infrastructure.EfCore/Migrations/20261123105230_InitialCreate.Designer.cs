@@ -12,7 +12,7 @@ using Museum.Infrastructure.EfCore;
 namespace Museum.Infrastructure.EfCore.Migrations
 {
     [DbContext(typeof(MuseumDbContext))]
-    [Migration("20261120220936_InitialCreate")]
+    [Migration("20261123105230_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -20,7 +20,7 @@ namespace Museum.Infrastructure.EfCore.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.0")
+                .HasAnnotation("ProductVersion", "9.0.23")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
