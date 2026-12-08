@@ -103,10 +103,13 @@ public class InMemoryAnalyticsRepository(
     {
         var excursions = await excursionRepository.ReadAll();
 
+        var from = startDate.ToDateTime(TimeOnly.MinValue);
+        var to = endDate.AddDays(1).ToDateTime(TimeOnly.MinValue);
+
         return excursions
             .Where(exc => exc.Exhibitions.Any(exh => exh.HallNumber == hallNumber)
-                       && DateOnly.FromDateTime(exc.StartsAt) >= startDate
-                       && DateOnly.FromDateTime(exc.StartsAt) <= endDate)
+                       && exc.StartsAt >= from
+                       && exc.StartsAt < to)
             .OrderBy(exc => exc.Id)
             .ToList();
     }

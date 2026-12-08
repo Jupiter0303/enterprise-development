@@ -42,6 +42,9 @@ public class EfCoreAnalyticsRepository(MuseumDbContext context) : IAnalyticsRepo
             .Select(x => (int?)x.VisitorCount)
             .FirstOrDefaultAsync();
 
+        if (min is null)
+            return [];
+
         var minCount = min.Value;
         var ids = await counts
             .Where(x => x.VisitorCount == minCount)
@@ -57,5 +60,30 @@ public class EfCoreAnalyticsRepository(MuseumDbContext context) : IAnalyticsRepo
         return excursions
                     .Select(e => new ExcursionVisits(e, minCount))
                     .ToList();
+    }
+
+
+    public async Task<IList<Excursion>> GetExcursionsInHall(int hallNumber, DateOnly startDate, DateOnly endDate)
+    {
+        var from = startDate.ToDateTime(TimeOnly.MinValue);
+        var to = endDate.AddDays(1).ToDateTime(TimeOnly.MinValue);
+
+        return await context.Excursions
+            .Include(exc => exc.Exhibitions)
+            .Where(exc => exc.Exhibitions.Any(exh => exh.HallNumber == hallNumber)
+                       && exc.StartsAt >= from
+                       && exc.StartsAt < to)
+            .OrderBy(exc => exc.Id)
+            .ToListAsync();
+    }
+
+    public async Task<IList<Visitor>> GetVisitorsByExcursion(int excursionId)
+    {
+        return await context.Visitors
+            .Where(v => context.Tickets.Any(t => t.Visitor.Id == v.Id && t.Excursion.Id == excursionId))
+            .OrderBy(v => v.LastName)
+            .ThenBy(v => v.FirstName)
+            .ThenBy(v => v.Id)
+            .ToListAsync();
     }
 }
