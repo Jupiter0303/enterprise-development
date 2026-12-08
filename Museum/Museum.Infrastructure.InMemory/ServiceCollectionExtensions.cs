@@ -20,6 +20,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IRepository<Exhibition>>(new InMemoryRepository<Exhibition>(seed.Exhibitions));
         services.AddSingleton<IRepository<Excursion>>(new InMemoryRepository<Excursion>(seed.Excursions));
         services.AddSingleton<IRepository<Ticket>>(new InMemoryRepository<Ticket>(seed.Tickets));
+        services.AddScoped<IAnalyticsRepository, InMemoryAnalyticsRepository>();
         return services;
     }
 }

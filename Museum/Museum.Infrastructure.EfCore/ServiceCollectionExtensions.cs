@@ -20,6 +20,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IRepository<Exhibition>, EfCoreRepository<Exhibition>>();
         services.AddScoped<IRepository<Excursion>, ExcursionEfCoreRepository>();
         services.AddScoped<IRepository<Ticket>, TicketEfCoreRepository>();
+        services.AddScoped<IAnalyticsRepository, EfCoreAnalyticsRepository>();
         return services;
     }
 }
