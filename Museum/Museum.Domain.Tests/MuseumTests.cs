@@ -130,7 +130,7 @@ public class MuseumTests(SeedFixture fixture) : IClassFixture<SeedFixture>
         // act
         var themes = tickets
             .Where(t => DateOnly.FromDateTime(t.Excursion.StartsAt) >= startDate
-                    && DateOnly.FromDateTime(t.Excursion.StartsAt) <= endDate)
+                    && DateOnly.FromDateTime(t.Excursion.StartsAt) < endDate)
             .GroupBy(t => DateOnly.FromDateTime(t.Excursion.StartsAt))
             .SelectMany(dateGroup => dateGroup
                             .DistinctBy(t => new { t.Visitor, t.Excursion })

@@ -62,6 +62,71 @@ public class EfCoreAnalyticsRepository(MuseumDbContext context) : IAnalyticsRepo
                     .ToList();
     }
 
+    public async Task<IList<ThemeStatistics>> GetThemeStatistics(DateOnly startDate, DateOnly endDate)
+    {
+        var from = startDate.ToDateTime(TimeOnly.MinValue);
+        var to = endDate.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        // для каждоый эскурсии периода: кол-во уникальных посетителей,
+        // сумма билетов, день проведения
+        var perExcursion = await context.Tickets
+            .Where(t => t.Excursion.StartsAt >= from && t.Excursion.StartsAt < to)
+            .GroupBy(t => new { t.Excursion.Id, t.Excursion.StartsAt })
+            .Select(g => new
+            {
+                ExcursionId = g.Key.Id,
+                g.Key.StartsAt,
+                Visitors = g.Select(t => t.Visitor.Id).Distinct().Count(),
+                Price = g.Sum(t => t.Price)
+            })
+            .ToListAsync();
+
+        var excursionIds = perExcursion.Select(x => x.ExcursionId).ToList();
+
+        // набор пар: id экскурсии - тема
+        var excursionUniqThemes = await context.Excursions
+            .Where(exc => excursionIds.Contains(exc.Id))
+            .SelectMany(exc => exc.Exhibitions.Select(x => new { ExcursionId = exc.Id, x.Theme }))
+            .Distinct()
+            .ToListAsync();
+
+        // объединение тем выставок по id экскурсии
+        var themesByExcursion = excursionUniqThemes.ToLookup(x => x.ExcursionId, x => x.Theme);
+
+        // дальше дорабатываем данные которые удалось запросить у бд
+        // но зато не запрашиваем все исходные
+        return perExcursion
+            .SelectMany(x =>
+            {
+                var themes = themesByExcursion[x.ExcursionId].ToList();
+                var priceShare = themes.Count > 0 ? x.Price / themes.Count : 0;
+
+                return themes.Select(theme => new
+                {
+                    Theme = theme,
+                    Date = DateOnly.FromDateTime(x.StartsAt),
+                    x.Visitors,
+                    Price = priceShare
+                });
+            })
+            .GroupBy(g => new { g.Theme, g.Date })
+            .Select(ThemeDateGroup => new
+            {
+                ThemeDateGroup.Key.Theme,
+                Visitors = ThemeDateGroup.Sum(x => x.Visitors),
+                Price = ThemeDateGroup.Sum(x => x.Price)
+            })
+            .GroupBy(d => d.Theme)
+            .Select(themeGroup => new ThemeStatistics(
+                themeGroup.Key,
+                themeGroup.Sum(d => d.Visitors),
+                Math.Round(themeGroup.Sum(d => d.Price), 2),
+                themeGroup.Min(d => d.Visitors),
+                themeGroup.Max(d => d.Visitors),
+                themeGroup.Average(d => d.Visitors)
+            ))
+            .OrderBy(s => s.Theme.ToString())
+            .ToList();
+    }
 
     public async Task<IList<Excursion>> GetExcursionsInHall(int hallNumber, DateOnly startDate, DateOnly endDate)
     {

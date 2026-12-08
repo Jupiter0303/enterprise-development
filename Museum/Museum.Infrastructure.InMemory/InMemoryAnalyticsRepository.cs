@@ -50,11 +50,13 @@ public class InMemoryAnalyticsRepository(
 
     public async Task<IList<ThemeStatistics>> GetThemeStatistics(DateOnly startDate, DateOnly endDate)
     {
+        var from = startDate.ToDateTime(TimeOnly.MinValue);
+        var to = endDate.AddDays(1).ToDateTime(TimeOnly.MinValue);
+
         var tickets = await ticketRepository.ReadAll();
 
         return tickets
-            .Where(t => DateOnly.FromDateTime(t.Excursion.StartsAt) >= startDate
-                     && DateOnly.FromDateTime(t.Excursion.StartsAt) <= endDate)
+            .Where(t => t.Excursion.StartsAt >= from && t.Excursion.StartsAt < to)
             .GroupBy(t => DateOnly.FromDateTime(t.Excursion.StartsAt))
             .SelectMany(dateGroup => dateGroup
                 .DistinctBy(t => new { VisitorId = t.Visitor.Id, ExcursionId = t.Excursion.Id })
@@ -105,7 +107,6 @@ public class InMemoryAnalyticsRepository(
 
         var from = startDate.ToDateTime(TimeOnly.MinValue);
         var to = endDate.AddDays(1).ToDateTime(TimeOnly.MinValue);
-
         return excursions
             .Where(exc => exc.Exhibitions.Any(exh => exh.HallNumber == hallNumber)
                        && exc.StartsAt >= from

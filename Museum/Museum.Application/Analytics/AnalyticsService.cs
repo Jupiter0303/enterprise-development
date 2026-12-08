@@ -83,7 +83,7 @@ public class AnalyticsService(
 
         return tickets
             .Where(t => DateOnly.FromDateTime(t.Excursion.StartsAt) >= startDate
-                     && DateOnly.FromDateTime(t.Excursion.StartsAt) <= endDate)
+                     && DateOnly.FromDateTime(t.Excursion.StartsAt) < endDate)
             .GroupBy(t => DateOnly.FromDateTime(t.Excursion.StartsAt))
             .SelectMany(dateGroup => dateGroup
                 .DistinctBy(t => new { VisitorId = t.Visitor.Id, ExcursionId = t.Excursion.Id })
@@ -147,7 +147,7 @@ public class AnalyticsService(
         return excursions
             .Where(exc => exc.Exhibitions.Any(exh => exh.HallNumber == hallNumber)
                        && DateOnly.FromDateTime(exc.StartsAt) >= startDate
-                       && DateOnly.FromDateTime(exc.StartsAt) <= endDate)
+                       && DateOnly.FromDateTime(exc.StartsAt) < endDate)
             .OrderBy(exc => exc.Id)
             .Select(exc => exc.ToDto())
             .ToList();
