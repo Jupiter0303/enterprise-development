@@ -16,6 +16,7 @@ public class EfCoreAnalyticsRepository(MuseumDbContext context) : IAnalyticsRepo
     public async Task<IList<ExhibitionVisits>> GetTopExhibitions()
     {
         var result = await context.Exhibitions
+            .AsNoTracking()
             .Select(exh => new
             {
                 Exhibition = exh,
@@ -39,15 +40,18 @@ public class EfCoreAnalyticsRepository(MuseumDbContext context) : IAnalyticsRepo
     /// <returns>Список экскурсий с минимальным количеством посетителей</returns>
     public async Task<IList<ExcursionVisits>> GetExcursionsWithMinVisitors()
     {
-        var counts = context.Excursions.Select(exc => new
-        {
-            Excursion = exc,
-            VisitorCount = context.Tickets
+        var counts = context
+            .Excursions
+            .AsNoTracking()
+            .Select(exc => new
+            {
+                Excursion = exc,
+                VisitorCount = context.Tickets
                 .Where(t => t.Excursion.Id == exc.Id)
                 .Select(t => t.Visitor.Id)
                 .Distinct()
                 .Count()
-        });
+            });
 
         var min = await counts
             .OrderBy(x => x.VisitorCount)
@@ -70,6 +74,7 @@ public class EfCoreAnalyticsRepository(MuseumDbContext context) : IAnalyticsRepo
             .ToListAsync();
 
         return excursions
+
                     .Select(e => new ExcursionVisits(e, minCount))
                     .ToList();
     }
@@ -89,6 +94,7 @@ public class EfCoreAnalyticsRepository(MuseumDbContext context) : IAnalyticsRepo
         // для каждоый эскурсии периода: кол-во уникальных посетителей,
         // сумма билетов, день проведения
         var perExcursion = await context.Tickets
+            .AsNoTracking()
             .Where(t => t.Excursion.StartsAt >= from && t.Excursion.StartsAt < to)
             .GroupBy(t => new { t.Excursion.Id, t.Excursion.StartsAt })
             .Select(g => new
@@ -104,6 +110,7 @@ public class EfCoreAnalyticsRepository(MuseumDbContext context) : IAnalyticsRepo
 
         // набор пар: id экскурсии - тема
         var excursionUniqThemes = await context.Excursions
+            .AsNoTracking()
             .Where(exc => excursionIds.Contains(exc.Id))
             .SelectMany(exc => exc.Exhibitions.Select(x => new { ExcursionId = exc.Id, x.Theme }))
             .Distinct()
@@ -161,6 +168,7 @@ public class EfCoreAnalyticsRepository(MuseumDbContext context) : IAnalyticsRepo
         var to = endDate.AddDays(1).ToDateTime(TimeOnly.MinValue);
 
         return await context.Excursions
+            .AsNoTracking()
             .Include(exc => exc.Exhibitions)
             .Where(exc => exc.Exhibitions.Any(exh => exh.HallNumber == hallNumber)
                        && exc.StartsAt >= from
@@ -177,6 +185,7 @@ public class EfCoreAnalyticsRepository(MuseumDbContext context) : IAnalyticsRepo
     public async Task<IList<Visitor>> GetVisitorsByExcursion(int excursionId)
     {
         return await context.Visitors
+            .AsNoTracking()
             .Where(v => context.Tickets.Any(t => t.Visitor.Id == v.Id && t.Excursion.Id == excursionId))
             .OrderBy(v => v.LastName)
             .ThenBy(v => v.FirstName)
