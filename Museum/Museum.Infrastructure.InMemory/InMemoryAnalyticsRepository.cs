@@ -6,7 +6,7 @@ public class InMemoryAnalyticsRepository(
     IRepository<Ticket> ticketRepository,
     IRepository<Excursion> excursionRepository) : IAnalyticsRepository
 {
-    public async Task<IList<(Exhibition Exhibition, int VisitorCount)>> GetTopExhibitions()
+    public async Task<IList<ExhibitionVisits>> GetTopExhibitions()
     {
         var tickets = await ticketRepository.ReadAll();
         return tickets
@@ -16,11 +16,11 @@ public class InMemoryAnalyticsRepository(
             .OrderByDescending(g => g.Count())
             .ThenBy(g => g.Key)
             .Take(5)
-            .Select(g => (g.First().Exhibition, g.Count()))
+            .Select(g => new ExhibitionVisits(g.First().Exhibition, g.Count()))
             .ToList();
     }
 
-    public async Task<IList<(Excursion Excursion, int VisitorCount)>> GetExcursionsWithMinVisitors()
+    public async Task<IList<ExcursionVisits>> GetExcursionsWithMinVisitors()
     {
         var tickets = await ticketRepository.ReadAll();
         var excursions = await excursionRepository.ReadAll();
@@ -44,11 +44,11 @@ public class InMemoryAnalyticsRepository(
         return query
             .Where(x => x.VisitCount == minVisitors)
             .OrderBy(x => x.Excursion.Id)
-            .Select(x => (x.Excursion, x.VisitCount))
+            .Select(x => new ExcursionVisits(x.Excursion, x.VisitCount))
             .ToList();
     }
 
-    public async Task<IList<ThemeStatisticData>> GetThemeStatistics(DateOnly startDate, DateOnly endDate)
+    public async Task<IList<ThemeStatistics>> GetThemeStatistics(DateOnly startDate, DateOnly endDate)
     {
         var tickets = await ticketRepository.ReadAll();
 
@@ -87,7 +87,7 @@ public class InMemoryAnalyticsRepository(
                 })
             )
             .GroupBy(x => x.Theme)
-            .Select(themeGroup => new ThemeStatisticData(
+            .Select(themeGroup => new ThemeStatistics(
                 themeGroup.Key,
                 themeGroup.Sum(x => x.DailyVisitors),
                 Math.Round(themeGroup.Sum(x => x.DailyPrice), 2),
