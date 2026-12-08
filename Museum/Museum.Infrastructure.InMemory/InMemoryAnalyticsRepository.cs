@@ -2,10 +2,19 @@
 
 namespace Museum.Infrastructure.InMemory;
 
+/// <summary>
+/// Репозиторий аналитики на основе хранилища в опреативкой памяти
+/// </summary>
+/// <param name="ticketRepository">Репозиторий билетов</param>
+/// <param name="excursionRepository">Репозиторий экскурсий</param>
 public class InMemoryAnalyticsRepository(
     IRepository<Ticket> ticketRepository,
     IRepository<Excursion> excursionRepository) : IAnalyticsRepository
 {
+    /// <summary>
+    /// Получить топ-5 выставок по количеству уникальных посетителей
+    /// </summary>
+    /// <returns>Список выставок с количеством уникальных посетителей</returns>
     public async Task<IList<ExhibitionVisits>> GetTopExhibitions()
     {
         var tickets = await ticketRepository.ReadAll();
@@ -20,6 +29,10 @@ public class InMemoryAnalyticsRepository(
             .ToList();
     }
 
+    /// <summary>
+    /// Получить экскурсии с минимальным количеством посетителей
+    /// </summary>
+    /// <returns>Список экскурсий с минимальным количеством посетителей</returns>
     public async Task<IList<ExcursionVisits>> GetExcursionsWithMinVisitors()
     {
         var tickets = await ticketRepository.ReadAll();
@@ -48,6 +61,14 @@ public class InMemoryAnalyticsRepository(
             .ToList();
     }
 
+    /// <summary>
+    /// Получить статистику посещаемости
+    /// и выручки выставок по темам и за определенный
+    /// период времени
+    /// </summary>
+    /// <param name="startDate">Начальная дата</param>
+    /// <param name="endDate">Конечная дата</param>
+    /// <returns>Список статистик по темам</returns>
     public async Task<IList<ThemeStatistics>> GetThemeStatistics(DateOnly startDate, DateOnly endDate)
     {
         var from = startDate.ToDateTime(TimeOnly.MinValue);
@@ -101,6 +122,13 @@ public class InMemoryAnalyticsRepository(
             .ToList();
     }
 
+    /// <summary>
+    /// Получить экскурсии в указанном зале за указанный период времени
+    /// </summary>
+    /// <param name="hallNumber">Номер зала</param>
+    /// <param name="startDate">Начальная дата</param>
+    /// <param name="endDate">Конечная дата</param>
+    /// <returns>Список экскурсий в указанном зале</returns>
     public async Task<IList<Excursion>> GetExcursionsInHall(int hallNumber, DateOnly startDate, DateOnly endDate)
     {
         var excursions = await excursionRepository.ReadAll();
@@ -115,6 +143,11 @@ public class InMemoryAnalyticsRepository(
             .ToList();
     }
 
+    /// <summary>
+    /// Получить список уникальных посетителей экскурсии
+    /// </summary>
+    /// <param name="excursionId">id экскурсии</param>
+    /// <returns>Список посетителей</returns>
     public async Task<IList<Visitor>> GetVisitorsByExcursion(int excursionId)
     {
         var tickets = await ticketRepository.ReadAll();
