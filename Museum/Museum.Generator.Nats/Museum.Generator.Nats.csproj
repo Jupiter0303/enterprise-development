@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <UserSecretsId>dotnet-Museum.Generator.Nats-8268fb4e-b82b-4ff4-938e-a85d5ae6d679</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.NATS.Net" Version="13.6.5" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
+    <PackageReference Include="Polly.Core" Version="8.9.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Museum.Generator\Museum.Generator.csproj" />
+    <ProjectReference Include="..\Museum.Application.Contracts\Museum.Application.Contracts.csproj" />
+    <ProjectReference Include="..\Museum.ServiceDefaults\Museum.ServiceDefaults.csproj" />
+  </ItemGroup>
+</Project>
