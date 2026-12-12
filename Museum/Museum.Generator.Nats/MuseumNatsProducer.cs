@@ -1,0 +1,87 @@
+﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Museum.Application.Contracts.Tickets;
+using Museum.Generator.Services;
+using NATS.Client.Core;
+using NATS.Client.JetStream;
+using NATS.Client.JetStream.Models;
+using NATS.Net;
+using Polly;
+using Polly.Retry;
+using System.Text.Json;
+
+namespace Museum.Generator.Nats;
+
+public class MuseumNatsProducer(
+    INatsConnection connection,
+    IOptions<NatsProducerOptions> options,
+    ILogger<MuseumNatsProducer> logger) : IProducerService
+{
+    private bool _streamCreated = false;
+
+    // в c# 14 field позволяет инициализировать поле при первом обращении к нему
+    private ResiliencePipeline RetryPipeline => field ??= CreateRetryPipeline();
+
+    public async Task SendAsync(IList<TicketCreateUpdateDto> batch,
+        CancellationToken ct)
+    {
+        var context = connection.CreateJetStreamContext();
+
+        await RetryPipeline.ExecuteAsync(async ct =>
+        {
+            await EnsureStreamAsync(context, ct);
+
+            var subject = options.Value.SubjectName;
+            var payload = JsonSerializer.SerializeToUtf8Bytes(batch);
+            var ack = await context.PublishAsync(subject, payload, cancellationToken: ct);
+
+            if (ack?.Error is { } error)
+            {
+                throw new InvalidOperationException(
+                            $"NATS отклонил батч: {error.Code} {error.Description}");
+            }
+
+            logger.LogInformation("Отправлен пакет из {Count} контрактов в {Subject} (номер: {Seq})",
+                        batch.Count, subject, ack?.Seq);
+        }, ct);
+    }
+
+    private async ValueTask EnsureStreamAsync(INatsJSContext context, CancellationToken ct)
+    {
+        if (_streamCreated)
+            return;
+
+        var settings = options.Value;
+        await context.CreateOrUpdateStreamAsync(new StreamConfig(settings.StreamName,
+            [settings.SubjectName])
+        {
+            Retention = StreamConfigRetention.Limits,
+            Storage = StreamConfigStorage.File,
+            Discard = StreamConfigDiscard.Old,
+            NumReplicas = 1,
+            MaxMsgs = 100_000,
+            MaxAge = TimeSpan.FromHours(1)
+        }, ct);
+
+        _streamCreated = true;
+        logger.LogInformation("Создан поток {Stream} с subject {Subject}", settings.StreamName, settings.SubjectName);
+    }
+    
+    private ResiliencePipeline CreateRetryPipeline() => new ResiliencePipelineBuilder()
+        .AddRetry(new RetryStrategyOptions
+            {
+                MaxRetryAttempts = 10,
+                Delay = TimeSpan.FromSeconds(2),
+                MaxDelay = TimeSpan.FromSeconds(15),
+                BackoffType = DelayBackoffType.Exponential,
+                UseJitter = true, 
+                OnRetry = args =>
+                {
+                    logger.LogWarning(args.Outcome.Exception,
+                        "Ошибка при отправке пакета в NATS. Попытка {AttemptNumber}, повтор через {RetryDelay}",
+                        args.AttemptNumber + 1, args.RetryDelay);
+                    return default;
+                }
+            })
+            .Build();
+}
