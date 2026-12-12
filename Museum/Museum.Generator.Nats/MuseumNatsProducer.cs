@@ -77,6 +77,7 @@ public class MuseumNatsProducer(
                 UseJitter = true, 
                 OnRetry = args =>
                 {
+                    _streamCreated = false;
                     logger.LogWarning(args.Outcome.Exception,
                         "Ошибка при отправке пакета в NATS. Попытка {AttemptNumber}, повтор через {RetryDelay}",
                         args.AttemptNumber + 1, args.RetryDelay);
