@@ -11,10 +11,12 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Museum.Api\Museum.Api.csproj" />
+    <ProjectReference Include="..\Museum.Generator.Nats\Museum.Generator.Nats.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Hosting.MySql" Version="13.6.5"/>
+    <PackageReference Include="Aspire.Hosting.MySql" Version="13.6.5" />
+    <PackageReference Include="Aspire.Hosting.Nats" Version="13.6.5" />
 
 	<!-- Закрепляем исправленную версию: транзитивная содержит уязвимость (NU1902) -->
 	<PackageReference Include="MySqlConnector" Version="2.6.2" />
