@@ -11,6 +11,7 @@ using Museum.Infrastructure.EfCore;
 using Museum.Infrastructure.InMemory;
 using Scalar.AspNetCore;
 using System.Text.Json.Serialization;
+Console.OutputEncoding = System.Text.Encoding.UTF8;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();

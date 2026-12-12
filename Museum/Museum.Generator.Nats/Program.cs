@@ -1,8 +1,8 @@
 ﻿using Museum.Generator;
 using Museum.Generator.Nats;
 using System;
-using System.Collections.Generic;
-using System.Text;
+
+Console.OutputEncoding = System.Text.Encoding.UTF8;
 
 var builder = Host.CreateApplicationBuilder();
 
