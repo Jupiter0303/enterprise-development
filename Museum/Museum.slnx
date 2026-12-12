@@ -5,6 +5,7 @@
   <Project Path="Museum.Application/Museum.Application.csproj" />
   <Project Path="Museum.Domain.Tests/Museum.Domain.Tests.csproj" Id="50b0a707-c60f-46a8-91c3-b6e0f3ca3213" />
   <Project Path="Museum.Domain/Museum.Domain.csproj" />
+  <Project Path="Museum.Generator/Museum.Generator.csproj" />
   <Project Path="Museum.Infrastructure.EfCore/Museum.Infrastructure.EfCore.csproj" />
   <Project Path="Museum.Infrastructure.InMemory/Museum.Infrastructure.InMemory.csproj" />
   <Project Path="Museum.IntegrationTests/Museum.IntegrationTests.csproj" Id="039d8251-4b84-4af1-901d-a9529c39452b" />
