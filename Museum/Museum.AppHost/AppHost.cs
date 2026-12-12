@@ -12,7 +12,8 @@ var natsUser = builder.AddParameter("nats-user", "museum");
 var natsPassword = builder.AddParameter("nats-password", "museum", secret: true);
 
 var nats = builder.AddNats("museum-nats", userName: natsUser, password: natsPassword)
-    .WithJetStream();
+    .WithJetStream()
+    .WithDataVolume();
 
 builder.AddContainer("museum-nui", "ghcr.io/nats-nui/nui")
     .WaitFor(nats)
