@@ -1,11 +1,14 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Museum.Application.Contracts.Common;
+
 
 namespace Museum.Api.Controllers;
 
 /// <summary>
 /// Базовый контроллер для CRUD операций
 /// </summary>
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public abstract class CrudControllerBase<TDto, TCreateUpdateDto>(

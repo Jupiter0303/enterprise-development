@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Museum.Application.Contracts.Analytics;
 using Museum.Application.Contracts.Excursions;
 using Museum.Application.Contracts.Visitors;
@@ -10,6 +11,7 @@ namespace Museum.Api.Controllers;
 /// </summary>
 /// <param name="analyticsService">Сервис аналитики</param>
 /// <param name="logger">Логгер</param>
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class AnalyticsController(
