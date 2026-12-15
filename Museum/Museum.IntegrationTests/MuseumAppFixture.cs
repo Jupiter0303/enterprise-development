@@ -36,6 +36,14 @@ public sealed class MuseumAppFixture : IAsyncLifetime
 
         var builder = await DistributedApplicationTestingBuilder
             .CreateAsync<Projects.Museum_AppHost>(ct);
+        // удаляет генератор и nui 
+        // генератор добавлял бы билеты в бд и ломал проверки
+        // nui не нужен тестам 
+        foreach (var name in new[] { "museum-generator", "museum-nui" })
+        {
+            builder.Resources.Remove(builder.Resources.Single(r => r.Name == name));
+        }
+
         // Убирает проверку ssl сертификата для тестового клиента
         // На CI нет доверенного сертификата разработки и поэтому
         // запросы к API будут падать с UntrustedRoot
