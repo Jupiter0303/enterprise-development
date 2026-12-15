@@ -11,4 +11,8 @@
     <ProjectReference Include="..\Museum.Shared\Museum.Shared.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Новая папка\" />
+  </ItemGroup>
+
 </Project>
