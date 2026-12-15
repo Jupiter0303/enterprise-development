@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Museum.Api;
+using Museum.Api.Auth;
 using Museum.Application.Analytics;
 using Museum.Application.Contracts.Analytics;
 using Museum.Application.Contracts.Excursions;
@@ -15,6 +16,7 @@ Console.OutputEncoding = System.Text.Encoding.UTF8;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
+builder.AddJwtAuthentication();
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -60,6 +62,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
