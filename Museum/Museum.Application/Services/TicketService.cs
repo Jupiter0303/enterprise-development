@@ -68,4 +68,26 @@ public class TicketService(
 
         return (excursion, visitor);
     }
+
+    public async Task<int> ReceiveTickets(IList<TicketCreateUpdateDto> dtos)
+    {
+        var saved = 0;
+
+        foreach (var dto in dtos)
+        {
+            try
+            {
+                await Create(dto);
+                saved++;
+            }
+            catch (RelatedEntityNotFoundException ex)
+            {
+                Logger.LogWarning(ex, "Билет пропущен: экскурсия {ExcursionId} или посетитель {VisitorId} не найдены",
+                    dto.ExcursionId, dto.VisitorId);
+            }
+        }
+
+        Logger.LogInformation("Сохранено {Saved} из {Count} билетов", saved, dtos.Count);
+        return saved;
+    }
 }
