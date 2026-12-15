@@ -3,5 +3,5 @@
 namespace Museum.Application.Contracts.Auth;
 
 public record LoginRequest(
-    [property: Required] string Username,
-    [property: Required] string Password);
+    [Required] string Username,
+    [Required] string Password);
