@@ -34,6 +34,7 @@ else
 {
     builder.AddMySqlDbContext<MuseumDbContext>("museum");
     builder.Services.AddEfCoreRepositories();
+    builder.AddNatsTicketConsumer();
 }
 
 builder.Services.AddScoped<IVisitorService, VisitorService>();

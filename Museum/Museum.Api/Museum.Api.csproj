@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.NATS.Net" Version="13.6.5" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.23">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -21,6 +22,7 @@
     <ProjectReference Include="..\Museum.Infrastructure.InMemory\Museum.Infrastructure.InMemory.csproj" />
     <ProjectReference Include="..\Museum.ServiceDefaults\Museum.ServiceDefaults.csproj" />
     <ProjectReference Include="..\Museum.Infrastructure.EfCore\Museum.Infrastructure.EfCore.csproj" />
+    <ProjectReference Include="..\Museum.Infrastructure.Nats\Museum.Infrastructure.Nats.csproj" />
   </ItemGroup>
 
 </Project>

@@ -27,7 +27,11 @@ builder.AddProject<Projects.Museum_Generator_Nats>("museum-generator")
 
 builder.AddProject<Projects.Museum_Api>("api")
     .WithReference(db)
+    .WithReference(nats)
+    .WithEnvironment("Nats__StreamName", natsStream)
+    .WithEnvironment("Nats__SubjectName", natsSubject)
     .WaitFor(db)
+    .WaitFor(nats)
     .WithHttpHealthCheck("/health");
 
 builder.Build().Run();
