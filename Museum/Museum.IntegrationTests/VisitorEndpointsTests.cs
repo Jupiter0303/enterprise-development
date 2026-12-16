@@ -1,6 +1,5 @@
 ﻿using Museum.Application.Contracts.Visitors;
 using System.Net.Http.Json;
-using static Google.Protobuf.Compiler.CodeGeneratorResponse.Types;
 
 namespace Museum.IntegrationTests;
 
@@ -122,11 +121,11 @@ public class VisitorEndpointsTests(MuseumAppFixture fixture)
     public async Task Update_ValidVisitor_ReturnsOkAndUpdatesData()
     {
         // arrange
-        var createDto = new VisitorCreateUpdateDto 
-        { 
+        var createDto = new VisitorCreateUpdateDto
+        {
             FirstName = "Иван",
             LastName = "Иванов",
-            Birthday = new DateOnly(2004, 10, 10) 
+            Birthday = new DateOnly(2004, 10, 10)
         };
         var createResponse = await fixture.Client
             .PostAsJsonAsync("/api/visitor", createDto, TestJson.Options, fixture.Ct);
@@ -138,9 +137,9 @@ public class VisitorEndpointsTests(MuseumAppFixture fixture)
 
         var updateDto = new VisitorCreateUpdateDto
         {
-            FirstName = "Иван", 
+            FirstName = "Иван",
             LastName = "Наумов",
-            Birthday = new DateOnly(2004, 10, 10) 
+            Birthday = new DateOnly(2004, 10, 10)
         };
 
         // act
@@ -162,7 +161,7 @@ public class VisitorEndpointsTests(MuseumAppFixture fixture)
     {
         // arrange
         const int unknownId = 99999;
-        var updateDto = new VisitorCreateUpdateDto 
+        var updateDto = new VisitorCreateUpdateDto
         {
             FirstName = "Иван",
             LastName = "Наумов",
@@ -186,10 +185,10 @@ public class VisitorEndpointsTests(MuseumAppFixture fixture)
     {
         // arrange
         var createDto = new VisitorCreateUpdateDto
-        { 
+        {
             FirstName = "Удалите",
-            LastName = "Меня", 
-            Birthday = new DateOnly(2000, 1, 1) 
+            LastName = "Меня",
+            Birthday = new DateOnly(2000, 1, 1)
         };
         var createResponse = await fixture.Client
             .PostAsJsonAsync("/api/visitor", createDto, TestJson.Options, fixture.Ct);

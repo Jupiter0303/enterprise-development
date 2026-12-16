@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
+﻿using Microsoft.Extensions.Options;
 using Museum.Application.Contracts.Tickets;
 using Museum.Generator.Services;
 using NATS.Client.Core;
@@ -12,6 +11,13 @@ using System.Text.Json;
 
 namespace Museum.Generator.Nats;
 
+/// <summary>
+/// Продюсер
+/// отправляет пакеты контрактов билетов в стрим JetStream
+/// </summary>
+/// <param name="connection">Подключение к NATS</param>
+/// <param name="options">Настройки стрима и сабджекта</param>
+/// <param name="logger">Логгер</param>
 public class MuseumNatsProducer(
     INatsConnection connection,
     IOptions<NatsProducerOptions> options,
@@ -22,6 +28,7 @@ public class MuseumNatsProducer(
     // в c# 14 field позволяет инициализировать поле при первом обращении к нему
     private ResiliencePipeline RetryPipeline => field ??= CreateRetryPipeline();
 
+    /// <inheritdoc/>
     public async Task SendAsync(IList<TicketCreateUpdateDto> batch,
         CancellationToken ct)
     {
@@ -46,6 +53,11 @@ public class MuseumNatsProducer(
         }, ct);
     }
 
+    /// <summary>
+    /// Создать стрим JetStream при первой отправке, если он ещё не создан
+    /// </summary>
+    /// <param name="context">Контекст JetStream</param>
+    /// <param name="ct">Токен отмены</param>
     private async ValueTask EnsureStreamAsync(INatsJSContext context, CancellationToken ct)
     {
         if (_streamCreated)
@@ -66,23 +78,28 @@ public class MuseumNatsProducer(
         _streamCreated = true;
         logger.LogInformation("Создан поток {Stream} с subject {Subject}", settings.StreamName, settings.SubjectName);
     }
-    
+
+    /// <summary>
+    /// Создать политику повторных попыток отправки в NATS
+    /// с экспоненциальной задержкой и джиттером
+    /// </summary>
+    /// <returns>Политика повторных попыток Polly</returns>
     private ResiliencePipeline CreateRetryPipeline() => new ResiliencePipelineBuilder()
         .AddRetry(new RetryStrategyOptions
+        {
+            MaxRetryAttempts = 10,
+            Delay = TimeSpan.FromSeconds(2),
+            MaxDelay = TimeSpan.FromSeconds(15),
+            BackoffType = DelayBackoffType.Exponential,
+            UseJitter = true,
+            OnRetry = args =>
             {
-                MaxRetryAttempts = 10,
-                Delay = TimeSpan.FromSeconds(2),
-                MaxDelay = TimeSpan.FromSeconds(15),
-                BackoffType = DelayBackoffType.Exponential,
-                UseJitter = true, 
-                OnRetry = args =>
-                {
-                    _streamCreated = false;
-                    logger.LogWarning(args.Outcome.Exception,
-                        "Ошибка при отправке пакета в NATS. Попытка {AttemptNumber}, повтор через {RetryDelay}",
-                        args.AttemptNumber + 1, args.RetryDelay);
-                    return default;
-                }
-            })
-            .Build();
+                _streamCreated = false;
+                logger.LogWarning(args.Outcome.Exception,
+                    "Ошибка при отправке пакета в NATS. Попытка {AttemptNumber}, повтор через {RetryDelay}",
+                    args.AttemptNumber + 1, args.RetryDelay);
+                return default;
+            }
+        })
+        .Build();
 }

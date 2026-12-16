@@ -1,9 +1,9 @@
 ﻿using Aspire.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Museum.Application.Contracts.Auth;
 using Museum.Infrastructure.EfCore;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using Museum.Application.Contracts.Auth;
 
 [assembly: AssemblyFixture(typeof(Museum.IntegrationTests.MuseumAppFixture))]
 
@@ -90,6 +90,13 @@ public sealed class MuseumAppFixture : IAsyncLifetime
             await _app.DisposeAsync();
     }
 
+    /// <summary>
+    /// Выполнить вход под учётными данными администратора,
+    /// полученными из AppHost и
+    /// устанавить Bearer-токен в заголовок по умолчанию клиента
+    /// </summary>
+    /// <param name="client">HTTP-клиент тестового API</param>
+    /// <param name="ct">Токен отмены</param>
     private static async Task AuthenticateAsync(HttpClient client, CancellationToken ct)
     {
         var response = await client.PostAsJsonAsync(

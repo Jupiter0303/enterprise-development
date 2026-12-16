@@ -4,14 +4,20 @@ using Museum.Application.Contracts.Tickets;
 using Museum.Shared.Enums;
 using System.Diagnostics;
 
-
 namespace Museum.Generator;
 
+/// <summary>
+/// Генератор тестовых данных билетов
+/// </summary>
 public class TicketGenerator
 {
     private readonly GeneratorOptions _options;
     private readonly Faker<TicketCreateUpdateDto> _faker;
 
+    /// <summary>
+    /// Создать генератор билетов
+    /// </summary>
+    /// <param name="options">Настройки генерации</param>
     public TicketGenerator(IOptions<GeneratorOptions> options)
     {
         _options = options.Value;
@@ -35,5 +41,10 @@ public class TicketGenerator
             });
     }
 
+    /// <summary>
+    /// Сгенерировать указанное количество случайных билетов
+    /// </summary>
+    /// <param name="count">Количество билетов для генерации</param>
+    /// <returns>Список сгенерированных билетов</returns>
     public IList<TicketCreateUpdateDto> Generate(int count) => _faker.Generate(count);
 }

@@ -28,7 +28,7 @@ builder.Services.AddOpenApi();
 
 var provider = builder.Configuration["Storage:Provider"] ?? "EfCore";
 
-if (provider == "InMemory") 
+if (provider == "InMemory")
 {
     builder.Services.AddInMemoryRepositories();
 }

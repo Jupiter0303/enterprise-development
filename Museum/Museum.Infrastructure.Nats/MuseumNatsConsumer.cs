@@ -12,6 +12,15 @@ using System.Text.Json;
 
 namespace Museum.Infrastructure.Nats;
 
+/// <summary>
+/// Класс консьюмера
+/// принимает батчи билетов из стрима JetStream 
+/// и передаёт их в сервис билетов
+/// </summary>
+/// <param name="connection">Подключение к NATS</param>
+/// <param name="scopeFactory">Фабрика областей видимости</param>
+/// <param name="options">Настройки консьюмера</param>
+/// <param name="logger">Логгер</param>
 public class MuseumNatsConsumer(
     INatsConnection connection,
     IServiceScopeFactory scopeFactory,
@@ -20,6 +29,7 @@ public class MuseumNatsConsumer(
 {
     private const long UnlimitedDeliveries = -1;
 
+    /// <inheritdoc/>
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
         var retryDelay = TimeSpan.FromSeconds(options.Value.RetryDelaySeconds);
@@ -44,6 +54,11 @@ public class MuseumNatsConsumer(
             await Task.Delay(retryDelay, ct);
         }
     }
+
+    /// <summary>
+    /// Создать durable-консьюмер и прочитать сообщения пока не прервётся поток
+    /// </summary>
+    /// <param name="ct">Токен отмены</param>
     private async Task ConsumeAsync(CancellationToken ct)
     {
         var settings = options.Value;
@@ -70,19 +85,27 @@ public class MuseumNatsConsumer(
         }
     }
 
+    /// <summary>
+    /// Обработать одно сообщение
+    /// если битое, то закрывается через Term,
+    /// успешное подтверждается через Ack, 
+    /// при временной ошибке откладывается через Nak
+    /// </summary>
+    /// <param name="message">Сообщение из JetStream</param>
+    /// <param name="ct">Токен отмены</param>
     private async ValueTask HandleAsync(INatsJSMsg<byte[]> message, CancellationToken ct)
     {
         IList<TicketCreateUpdateDto> batch;
         try
         {
-            if(message.Data is not { Length: > 0} data)
+            if (message.Data is not { Length: > 0 } data)
             {
                 throw new JsonException("Пустое сообщение");
             }
 
             batch = JsonSerializer.Deserialize<IList<TicketCreateUpdateDto>>(data) ?? [];
         }
-        catch(JsonException ex)
+        catch (JsonException ex)
         {
             logger.LogError(ex,
                 "Сообщение закрыто, так как его из {Subject} не удалось разобрать",

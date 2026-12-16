@@ -1,7 +1,7 @@
-﻿using System.Net.Http.Json;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Museum.Application.Contracts.Visitors;
 using Museum.Domain.Data;
+using System.Net.Http.Json;
 
 namespace Museum.IntegrationTests;
 

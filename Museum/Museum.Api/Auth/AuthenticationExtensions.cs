@@ -6,8 +6,17 @@ using Museum.Application.Contracts.Auth;
 using System.Text;
 
 namespace Museum.Api.Auth;
+
+/// <summary>
+/// Класс расширения для IHostApplicationBuilder
+/// </summary>
 public static class AuthenticationExtensions
 {
+    /// <summary>
+    /// Настроить аутентификацию и авторизацию с помощью JWT
+    /// </summary>
+    /// <param name="builder">Строитель веб-приложения</param>
+    /// <returns>Построитель веб-приложения для дальнейшей настройки</returns>
     public static IHostApplicationBuilder AddJwtAuthentication(this IHostApplicationBuilder builder)
     {
         builder.Services.AddOptions<JwtOptions>()

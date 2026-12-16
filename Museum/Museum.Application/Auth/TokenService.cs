@@ -7,8 +7,13 @@ using System.Text;
 
 namespace Museum.Application.Auth;
 
+/// <summary>
+/// Сервис создания JWT с указанными данными пользователя
+/// </summary>
+/// <param name="options">Параметры создания и подписи JWT</param>
 public class TokenService(IOptions<JwtOptions> options) : ITokenService
 {
+    /// <inheritdoc/>
     public TokenResponse CreateToken(string username, string role)
     {
         var settings = options.Value;

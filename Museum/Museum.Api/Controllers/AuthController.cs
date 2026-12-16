@@ -8,6 +8,12 @@ using System.Text;
 
 namespace Museum.Api.Controllers;
 
+/// <summary>
+/// Контроллер аутентификации
+/// </summary>
+/// <param name="tokenService">Сервис создания токенов доступа</param>
+/// <param name="adminOptions">Настройки учётной записи администратора</param>
+/// <param name="logger">Логгер</param>
 [ApiController]
 [AllowAnonymous]
 [Route("api/[controller]")]
@@ -16,6 +22,13 @@ public class AuthController(
     IOptions<AdminUserOptions> adminOptions,
     ILogger<AuthController> logger) : ControllerBase
 {
+    /// <summary>
+    /// Проверить учётные данные и выдать токен доступа
+    /// </summary>
+    /// <param name="request">Имя пользователя и пароль</param>
+    /// <response code="200">Токен доступа</response>
+    /// <response code="400">Запрос не прошёл проверку модели</response>
+    /// <response code="401">Неверные учётные данные</response>
     [HttpPost("login")]
     public ActionResult<TokenResponse> Login(LoginRequest request)
     {
