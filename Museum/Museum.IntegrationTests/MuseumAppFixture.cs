@@ -1,6 +1,9 @@
 ﻿using Aspire.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Museum.Infrastructure.EfCore;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using Museum.Application.Contracts.Auth;
 
 [assembly: AssemblyFixture(typeof(Museum.IntegrationTests.MuseumAppFixture))]
 
@@ -64,6 +67,8 @@ public sealed class MuseumAppFixture : IAsyncLifetime
         _connectionString = (await _app.GetConnectionStringAsync("museum", ct))!;
 
         Client = _app.CreateHttpClient("api");
+        await AuthenticateAsync(Client, ct);
+
     }
 
     /// <summary>
@@ -83,5 +88,19 @@ public sealed class MuseumAppFixture : IAsyncLifetime
         Client?.Dispose();
         if (_app is not null)
             await _app.DisposeAsync();
+    }
+
+    private static async Task AuthenticateAsync(HttpClient client, CancellationToken ct)
+    {
+        var response = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new LoginRequest("admin", "admin"),
+            TestJson.Options,
+            ct);
+        response.EnsureSuccessStatusCode();
+
+        var token = await response.Content.ReadFromJsonAsync<TokenResponse>(TestJson.Options, ct);
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", token!.AccessToken);
     }
 }
