@@ -12,29 +12,29 @@ public record ExhibitionCreateUpdateDto : IValidatableObject
     /// Название выставки
     /// </summary>
     [Required, StringLength(200)]
-    public required string Name { get; init; }
+    public required string Name { get; set; }
 
     /// <summary>
     /// Тема выставки
     /// </summary>
     [EnumDataType(typeof(ExhibitionTheme))]
-    public required ExhibitionTheme Theme { get; init; }
+    public required ExhibitionTheme Theme { get; set; }
 
     /// <summary>
     /// Номер зала, в котором проходит выставка
     /// </summary>
     [Range(1, 999)]
-    public required int HallNumber { get; init; }
+    public required int HallNumber { get; set; }
 
     /// <summary>
     /// Дата начала выставки
     /// </summary>
-    public required DateOnly StartDate { get; init; }
+    public required DateOnly StartDate { get; set; }
 
     /// <summary>
     /// Дата окончания выставки
     /// </summary>
-    public required DateOnly EndDate { get; init; }
+    public required DateOnly EndDate { get; set; }
 
     /// <summary>
     /// Валидация данных выставки вызывемая фреймворком

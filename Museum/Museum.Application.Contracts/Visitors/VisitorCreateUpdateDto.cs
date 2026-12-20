@@ -11,29 +11,29 @@ public record VisitorCreateUpdateDto
     /// Имя посетителя
     /// </summary>
     [Required, StringLength(100)]
-    public required string FirstName { get; init; }
+    public required string FirstName { get; set; }
 
     /// <summary>
     /// Фамилия посетителя
     /// </summary>
     [Required, StringLength(100)]
-    public required string LastName { get; init; }
+    public required string LastName { get; set; }
 
     /// <summary>
     /// Отчество посетителя
     /// </summary>
     [StringLength(100)]
-    public string? MiddleName { get; init; }
+    public string? MiddleName { get; set; }
 
     /// <summary>
     /// День рождения посетителя
     /// </summary>
     [Range(typeof(DateOnly), "1900-01-01", "2100-01-01")]
-    public required DateOnly Birthday { get; init; }
+    public required DateOnly Birthday { get; set; }
 
     /// <summary>
     /// Номер телефона посетителя
     /// </summary>
     [Phone]
-    public string? PhoneNumber { get; init; }
+    public string? PhoneNumber { get; set; }
 }
