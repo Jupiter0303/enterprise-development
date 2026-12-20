@@ -5,6 +5,7 @@
 @using Museum.Client.Models
 @inject CrudApiService Crud
 @inject IJSRuntime JS
+@* Страница посетителей: форма создания и редактирования, таблица со списком *@
 
 <PageTitle>Посетители</PageTitle>
 
@@ -96,12 +97,25 @@ else
 }
 
 @code {
+    /// <summary>
+    /// Список посетителей в таблице
+    /// </summary>
     private List<VisitorDto> _visitors = [];
+    /// <summary>
+    /// Модель формы
+    /// </summary>
     private VisitorFormModel _model = new();
+    /// <summary>
+    /// id редактируемого посетителя, null при создании нового
+    /// </summary>
     private int? _editingId;
 
+    /// <inheritdoc/>
     protected override Task OnInitializedAsync() => RunAsync(LoadAsync);
 
+    /// <summary>
+    /// Загрузить список посетителей, упорядоченный по фамилии и имени
+    /// </summary>
     private async Task LoadAsync()
     {
         _visitors = (await Crud.GetAllAsync<VisitorDto>("visitor"))
@@ -110,6 +124,9 @@ else
             .ToList();
     }
 
+    /// <summary>
+    /// Создать или обновить посетителя и перезагрузить список
+    /// </summary>
     private Task SaveAsync() => RunAsync(async () =>
     {
         if (_editingId is { } id)
@@ -125,12 +142,21 @@ else
         await LoadAsync();
     });
 
+    /// <summary>
+    /// Перевести форму в режим редактирования выбранного посетителя
+    /// </summary>
+    /// <param name="visitor">Редактируемый посетитель</param>
     private void StartEdit(VisitorDto visitor)
     {
         _editingId = visitor.Id;
         _model = VisitorFormModel.From(visitor);
     }
 
+    /// <summary>
+    /// Удалить посетителя после подтверждения, 
+    /// билеты посетителя удаляются вместе с ним
+    /// </summary>
+    /// <param name="visitor">Удаляемый посетитель</param>
     private async Task DeleteAsync(VisitorDto visitor)
     {
         if (!await JS.InvokeAsync<bool>("confirm",
@@ -151,6 +177,9 @@ else
         });
     }
 
+    /// <summary>
+    /// Очистить форму и вернуть её в режим создания
+    /// </summary>
     private void ResetForm()
     {
         _editingId = null;

@@ -5,6 +5,7 @@
 @using Museum.Client.Models
 @using Museum.Shared.Enums
 @inject CrudApiService Crud
+@* Страница выставок: таблица с фильтром по тематике *@
 
 <PageTitle>Выставки</PageTitle>
 
@@ -64,12 +65,22 @@ else
 }
 
 @code {
+    /// <summary>
+    /// Все выставки
+    /// </summary>
     private List<ExhibitionDto> _exhibitions = [];
+    /// <summary>
+    /// Выбранная тематика фильтра, null означает все тематики
+    /// </summary>
     private ExhibitionTheme? _theme;
 
+    /// <summary>
+    /// Выставки, подходящие под выбранный фильтр
+    /// </summary>
     private List<ExhibitionDto> Visible =>
         _exhibitions.Where(e => _theme is null || e.Theme == _theme).ToList();
 
+    /// <inheritdoc/>
     protected override Task OnInitializedAsync() => RunAsync(async () =>
     {
         _exhibitions = (await Crud.GetAllAsync<ExhibitionDto>("exhibition"))

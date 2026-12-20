@@ -8,6 +8,7 @@
 @using Museum.Shared.Enums
 @inject CrudApiService Crud
 @inject IJSRuntime JS
+@* Страница билетов: форма создания и редактирования, таблица со списком *@
 
 <PageTitle>Билеты</PageTitle>
 
@@ -112,12 +113,28 @@ else
 }
 
 @code {
+    /// <summary>
+    /// Список билетов в таблице
+    /// </summary>
     private List<TicketDto> _tickets = [];
+    /// <summary>
+    /// Экскурсии, доступные для выбора в форме
+    /// </summary>
     private List<ExcursionDto> _excursions = [];
+    /// <summary>
+    /// Посетители, доступные для выбора в форме
+    /// </summary>
     private List<VisitorDto> _visitors = [];
+    /// <summary>
+    /// Модель формы
+    /// </summary>
     private TicketFormModel _model = new();
+    /// <summary>
+    /// id редактируемого билета, null при создании нового
+    /// </summary>
     private int? _editingId;
 
+    /// <inheritdoc/>
     protected override Task OnInitializedAsync() => RunAsync(async () =>
     {
         _excursions = (await Crud.GetAllAsync<ExcursionDto>("excursion")).OrderBy(e => e.StartsAt).ToList();
@@ -127,17 +144,27 @@ else
         await LoadAsync();
     });
 
+    /// <summary>
+    /// Загрузить список билетов
+    /// </summary>
     private async Task LoadAsync()
     {
         _tickets = (await Crud.GetAllAsync<TicketDto>("ticket")).OrderBy(t => t.Id).ToList();
     }
 
+    /// <summary>
+    /// Создать пустую модель формы с первой экскурсией 
+    /// и первым посетителем из списков
+    /// </summary>
     private TicketFormModel NewModel() => new()
     {
         ExcursionId = _excursions.FirstOrDefault()?.Id ?? 0,
         VisitorId = _visitors.FirstOrDefault()?.Id ?? 0
     };
 
+    /// <summary>
+    /// Создать или обновить билет и перезагрузить список
+    /// </summary>
     private Task SaveAsync() => RunAsync(async () =>
     {
         if (_editingId is { } id)
@@ -153,12 +180,20 @@ else
         await LoadAsync();
     });
 
+    /// <summary>
+    /// Перевести форму в режим редактирования выбранного билета
+    /// </summary>
+    /// <param name="ticket">Редактируемый билет</param>
     private void StartEdit(TicketDto ticket)
     {
         _editingId = ticket.Id;
         _model = TicketFormModel.From(ticket);
     }
 
+    /// <summary>
+    /// Удалить билет после подтверждения
+    /// </summary>
+    /// <param name="ticket">Удаляемый билет</param>
     private async Task DeleteAsync(TicketDto ticket)
     {
         if (!await JS.InvokeAsync<bool>("confirm", $"Удалить билет №{ticket.Id}?"))
@@ -178,6 +213,9 @@ else
         });
     }
 
+    /// <summary>
+    /// Очистить форму и вернуть её в режим создания
+    /// </summary>
     private void ResetForm()
     {
         _editingId = null;

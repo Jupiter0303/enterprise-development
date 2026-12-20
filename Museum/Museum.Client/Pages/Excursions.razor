@@ -6,6 +6,7 @@
 @using Museum.Client.Models
 @inject CrudApiService Crud
 @inject IJSRuntime JS
+@* Страница экскурсий: форма создания и редактирования, таблица со списком *@
 
 <PageTitle>Экскурсии</PageTitle>
 
@@ -99,22 +100,43 @@ else
 }
 
 @code {
+    /// <summary>
+    /// Список экскурсий в таблице
+    /// </summary>
     private List<ExcursionDto> _excursions = [];
+    /// <summary>
+    /// Выставки, доступные для выбора в форме
+    /// </summary>
     private List<ExhibitionDto> _exhibitions = [];
+    /// <summary>
+    /// Модель формы
+    /// </summary>
     private ExcursionFormModel _model = new();
+    /// <summary>
+    /// id редактируемой экскурсии, null при создании новой
+    /// </summary>
     private int? _editingId;
 
+    /// <inheritdoc/>
     protected override Task OnInitializedAsync() => RunAsync(async () =>
     {
         _exhibitions = (await Crud.GetAllAsync<ExhibitionDto>("exhibition")).OrderBy(e => e.Id).ToList();
         await LoadAsync();
     });
 
+    /// <summary>
+    /// Загрузить список экскурсий, упорядоченный по времени начала
+    /// </summary>
     private async Task LoadAsync()
     {
         _excursions = (await Crud.GetAllAsync<ExcursionDto>("excursion")).OrderBy(e => e.StartsAt).ToList();
     }
 
+    /// <summary>
+    /// Добавить выставку в экскурсию или убрать её из неё
+    /// </summary>
+    /// <param name="exhibitionId">id выставки</param>
+    /// <param name="selected">Выставка выбрана</param>
     private void Toggle(int exhibitionId, bool selected)
     {
         if (selected)
@@ -130,6 +152,9 @@ else
         }
     }
 
+    /// <summary>
+    /// Создать или обновить экскурсию и перезагрузить список
+    /// </summary>
     private Task SaveAsync() => RunAsync(async () =>
     {
         if (_editingId is { } id)
@@ -145,12 +170,21 @@ else
         await LoadAsync();
     });
 
+    /// <summary>
+    /// Перевести форму в режим редактирования выбранной экскурсии
+    /// </summary>
+    /// <param name="excursion">Редактируемая экскурсия</param>
     private void StartEdit(ExcursionDto excursion)
     {
         _editingId = excursion.Id;
         _model = ExcursionFormModel.From(excursion);
     }
 
+    /// <summary>
+    /// Удалить экскурсию после подтверждения
+    /// билеты на неё удаляются вместе с ней
+    /// </summary>
+    /// <param name="excursion">Удаляемая экскурсия</param>
     private async Task DeleteAsync(ExcursionDto excursion)
     {
         if (!await JS.InvokeAsync<bool>("confirm",
@@ -171,6 +205,9 @@ else
         });
     }
 
+    /// <summary>
+    /// Очищает форму и возвращает её в режим создания
+    /// </summary>
     private void ResetForm()
     {
         _editingId = null;

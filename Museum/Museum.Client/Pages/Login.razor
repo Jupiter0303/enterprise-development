@@ -1,6 +1,7 @@
 ﻿@page "/login"
 @inject AuthService Auth
 @inject NavigationManager Navigation
+@* Страница входа *@
 
 <PageTitle>Вход</PageTitle>
 
@@ -37,10 +38,17 @@
 </div>
 
 @code {
+    /// <summary>
+    /// Модель формы входа
+    /// </summary>
     private readonly LoginModel model = new();
     private string error = "";
     private bool isBusy;
 
+    /// <summary>
+    /// Выполнить вход и перейти на главную страницу,
+    /// при ошибке показать сообщение
+    /// </summary>
     private async Task HandleLogin()
     {
         error = "";
@@ -64,6 +72,9 @@
         }
     }
 
+    /// <summary>
+    /// Данные формы входа
+    /// </summary>
     private sealed class LoginModel
     {
         [System.ComponentModel.DataAnnotations.Required]

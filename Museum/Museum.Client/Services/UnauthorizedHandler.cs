@@ -2,9 +2,15 @@
 
 namespace Museum.Client.Services;
 
+/// <summary>
+/// Обработчик http-запросов
+/// при ответе 401 выполняет выход из системы
+/// </summary>
+/// <param name="services">Провайдер сервисов</param>
 public sealed class UnauthorizedHandler(IServiceProvider services)
     : DelegatingHandler(new HttpClientHandler())
 {
+    /// <inheritdoc/>
     protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request, CancellationToken cancellationToken)
     {

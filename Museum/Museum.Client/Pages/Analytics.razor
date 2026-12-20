@@ -7,6 +7,7 @@
 @using Museum.Application.Contracts.Visitors
 @using Museum.Client.Models
 @inject CrudApiService Api
+@* Страница аналитики: результаты пяти аналитических запросов *@
 
 <PageTitle>Аналитика</PageTitle>
 
@@ -178,22 +179,55 @@
 </div>
 
 @code {
+    /// <summary>
+    /// Топ выставок по числу посетителей
+    /// </summary>
     private List<ExhibitionVisitsDto> _topExhibitions = [];
+    /// <summary>
+    /// Экскурсии с минимальным числом участников
+    /// </summary>
     private List<ExcursionVisitsDto> _minExcursions = [];
+    /// <summary>
+    /// Статистика посещаемости по тематикам за период
+    /// </summary>
     private List<ThemeStatisticsDto> _themeStatistics = [];
+    /// <summary>
+    /// Экскурсии в выбранном зале за период
+    /// </summary>
     private List<ExcursionDto> _hallExcursions = [];
+    /// <summary>
+    /// Все экскурсии для выбора в последнем запросе
+    /// </summary>
     private List<ExcursionDto> _excursions = [];
+    /// <summary>
+    /// Посетители выбранной экскурсии
+    /// </summary>
     private List<VisitorDto> _visitors = [];
 
+    /// <summary>
+    /// Начало периода для запросов по тематикам и залу
+    /// </summary>
     private DateOnly _start = new(2024, 1, 1);
+    /// <summary>
+    /// Конец периода для запросов по тематикам и залу
+    /// </summary>
     private DateOnly _end = DateOnly.FromDateTime(DateTime.Today);
+    /// <summary>
+    /// Номер зала для запроса экскурсий
+    /// </summary>
     private int _hall = 101;
+    /// <summary>
+    /// Выбранная экскурсия для запроса списка посетителей
+    /// </summary>
     private int _excursionId;
 
+    // признаки того, что соответствующий запрос уже выполнялся, 
+    // чтобы отличать пустой результат от ненажатой кнопки
     private bool _themeLoaded;
     private bool _hallLoaded;
     private bool _visitorsLoaded;
 
+    /// <inheritdoc/>
     protected override Task OnInitializedAsync() => RunAsync(async () =>
     {
         _topExhibitions = await Api.GetAsync<List<ExhibitionVisitsDto>>("api/analytics/top-exhibitions");
@@ -202,6 +236,9 @@
         _excursionId = _excursions.FirstOrDefault()?.Id ?? 0;
     });
 
+    /// <summary>
+    /// Загрузить посещаемость и выручку по тематикам за выбранный период
+    /// </summary>
     private Task LoadThemeStatisticsAsync() => RunAsync(async () =>
     {
         _themeStatistics = await Api.GetAsync<List<ThemeStatisticsDto>>(
@@ -209,6 +246,9 @@
         _themeLoaded = true;
     });
 
+    /// <summary>
+    /// Загрузить экскурсии в выбранном зале за выбранный период
+    /// </summary>
     private Task LoadHallExcursionsAsync() => RunAsync(async () =>
     {
         _hallExcursions = await Api.GetAsync<List<ExcursionDto>>(
@@ -216,11 +256,18 @@
         _hallLoaded = true;
     });
 
+    /// <summary>
+    /// Загрузить посетителей выбранной экскурсии, упорядоченных по фио
+    /// </summary>
     private Task LoadVisitorsAsync() => RunAsync(async () =>
     {
         _visitors = await Api.GetAsync<List<VisitorDto>>($"api/analytics/visitors-by-excursion/{_excursionId}");
         _visitorsLoaded = true;
     });
 
+    /// <summary>
+    /// Форматировать дату для строки запроса в виде гггг-мм-дд
+    /// </summary>
+    /// <param name="date">Дата</param>
     private static string Format(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }
