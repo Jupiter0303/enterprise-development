@@ -1,0 +1,79 @@
+﻿@page "/exhibitions"
+@attribute [Authorize]
+@inherits ApiPage
+@using Museum.Application.Contracts.Exhibitions
+@using Museum.Client.Models
+@using Museum.Shared.Enums
+@inject CrudApiService Crud
+
+<PageTitle>Выставки</PageTitle>
+
+<h1>Выставки</h1>
+
+@if (Error is not null)
+{
+    <div class="alert alert-danger">@Error</div>
+}
+
+<div class="row mb-3">
+    <div class="col-md-4">
+        <label class="form-label">Тематика</label>
+        <select class="form-select" @bind="_theme">
+            <option value="">Все</option>
+            @foreach (var theme in Enum.GetValues<ExhibitionTheme>())
+            {
+                <option value="@theme">@Display.Theme(theme)</option>
+            }
+        </select>
+    </div>
+</div>
+
+@if (Visible.Count == 0 && !Busy)
+{
+    <p>Выставки не найдены.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Название</th>
+                    <th>Тематика</th>
+                    <th>Зал</th>
+                    <th>Начало</th>
+                    <th>Окончание</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var exhibition in Visible)
+                {
+                    <tr>
+                        <td>@exhibition.Id</td>
+                        <td>@exhibition.Name</td>
+                        <td>@Display.Theme(exhibition.Theme)</td>
+                        <td>@exhibition.HallNumber</td>
+                        <td>@exhibition.StartDate.ToString("dd.MM.yyyy")</td>
+                        <td>@exhibition.EndDate.ToString("dd.MM.yyyy")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<ExhibitionDto> _exhibitions = [];
+    private ExhibitionTheme? _theme;
+
+    private List<ExhibitionDto> Visible =>
+        _exhibitions.Where(e => _theme is null || e.Theme == _theme).ToList();
+
+    protected override Task OnInitializedAsync() => RunAsync(async () =>
+    {
+        _exhibitions = (await Crud.GetAllAsync<ExhibitionDto>("exhibition"))
+            .OrderBy(e => e.Id)
+            .ToList();
+    });
+}

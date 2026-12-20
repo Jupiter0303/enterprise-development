@@ -1,0 +1,226 @@
+﻿@page "/analytics"
+@attribute [Authorize]
+@inherits ApiPage
+@using System.Globalization
+@using Museum.Application.Contracts.Analytics
+@using Museum.Application.Contracts.Excursions
+@using Museum.Application.Contracts.Visitors
+@using Museum.Client.Models
+@inject CrudApiService Api
+
+<PageTitle>Аналитика</PageTitle>
+
+<h1>Аналитика</h1>
+
+@if (Error is not null)
+{
+    <div class="alert alert-danger">@Error</div>
+}
+
+<div class="card p-3 mb-4">
+    <h4>1. Топ-5 выставок по числу посетителей</h4>
+    <table class="table table-striped">
+        <thead><tr><th>Выставка</th><th>Тематика</th><th>Посетителей</th></tr></thead>
+        <tbody>
+            @foreach (var row in _topExhibitions)
+            {
+                <tr>
+                    <td>@row.Exhibition.Name</td>
+                    <td>@Display.Theme(row.Exhibition.Theme)</td>
+                    <td>@row.VisitorCount</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="card p-3 mb-4">
+    <h4>2. Экскурсии с минимальным числом участников</h4>
+    <table class="table table-striped">
+        <thead><tr><th>№</th><th>Начало</th><th>Длительность</th><th>Выставки</th><th>Участников</th></tr></thead>
+        <tbody>
+            @foreach (var row in _minExcursions)
+            {
+                <tr>
+                    <td>@row.Excursion.Id</td>
+                    <td>@row.Excursion.StartsAt.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>@row.Excursion.Duration.ToString(@"h\:mm")</td>
+                    <td>@string.Join(", ", row.Excursion.Exhibitions.Select(e => e.Name))</td>
+                    <td>@row.VisitorCount</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="card p-3 mb-4">
+    <h4>Период для запросов 3 и 4</h4>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label class="form-label">С</label>
+            <input type="date" class="form-control" @bind="_start" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">По</label>
+            <input type="date" class="form-control" @bind="_end" />
+        </div>
+    </div>
+</div>
+
+<div class="card p-3 mb-4">
+    <h4>3. Посещаемость и выручка по тематикам</h4>
+    <div><button class="btn btn-primary mb-3" @onclick="LoadThemeStatisticsAsync" disabled="@Busy">Показать</button></div>
+    @if (_themeStatistics.Count > 0)
+    {
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Тематика</th>
+                    <th>Посетителей</th>
+                    <th>Выручка</th>
+                    <th>Мин. в день</th>
+                    <th>Макс. в день</th>
+                    <th>Среднее в день</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in _themeStatistics)
+                {
+                    <tr>
+                        <td>@Display.Theme(row.Theme)</td>
+                        <td>@row.TotalVisitors</td>
+                        <td>@row.TotalPrice.ToString("N2", CultureInfo.InvariantCulture)</td>
+                        <td>@row.MinVisitorsPerDay</td>
+                        <td>@row.MaxVisitorsPerDay</td>
+                        <td>@row.AverageVisitorsPerDay.ToString("0.##", CultureInfo.InvariantCulture)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else if (_themeLoaded)
+    {
+        <p>За выбранный период данных нет.</p>
+    }
+</div>
+
+<div class="card p-3 mb-4">
+    <h4>4. Экскурсии в зале за период</h4>
+    <div class="row g-3 mb-3">
+        <div class="col-md-4">
+            <label class="form-label">Номер зала</label>
+            <input type="number" class="form-control" @bind="_hall" />
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+            <button class="btn btn-primary" @onclick="LoadHallExcursionsAsync" disabled="@Busy">Показать</button>
+        </div>
+    </div>
+    @if (_hallExcursions.Count > 0)
+    {
+        <table class="table table-striped">
+            <thead><tr><th>№</th><th>Начало</th><th>Длительность</th><th>Выставки</th></tr></thead>
+            <tbody>
+                @foreach (var excursion in _hallExcursions)
+                {
+                    <tr>
+                        <td>@excursion.Id</td>
+                        <td>@excursion.StartsAt.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@excursion.Duration.ToString(@"h\:mm")</td>
+                        <td>@string.Join(", ", excursion.Exhibitions.Select(e => e.Name))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else if (_hallLoaded)
+    {
+        <p>Экскурсий в этом зале за период нет.</p>
+    }
+</div>
+
+<div class="card p-3 mb-4">
+    <h4>5. Посетители экскурсии (по ФИО)</h4>
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <label class="form-label">Экскурсия</label>
+            <select class="form-select" @bind="_excursionId">
+                @foreach (var excursion in _excursions)
+                {
+                    <option value="@excursion.Id">№@excursion.Id · @excursion.StartsAt.ToString("dd.MM.yyyy HH:mm")</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+            <button class="btn btn-primary" @onclick="LoadVisitorsAsync" disabled="@Busy">Показать</button>
+        </div>
+    </div>
+    @if (_visitors.Count > 0)
+    {
+        <table class="table table-striped">
+            <thead><tr><th>ID</th><th>ФИО</th><th>Дата рождения</th><th>Телефон</th></tr></thead>
+            <tbody>
+                @foreach (var visitor in _visitors)
+                {
+                    <tr>
+                        <td>@visitor.Id</td>
+                        <td>@Display.FullName(visitor)</td>
+                        <td>@visitor.Birthday.ToString("dd.MM.yyyy")</td>
+                        <td>@visitor.PhoneNumber</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else if (_visitorsLoaded)
+    {
+        <p>На эту экскурсию билетов нет.</p>
+    }
+</div>
+
+@code {
+    private List<ExhibitionVisitsDto> _topExhibitions = [];
+    private List<ExcursionVisitsDto> _minExcursions = [];
+    private List<ThemeStatisticsDto> _themeStatistics = [];
+    private List<ExcursionDto> _hallExcursions = [];
+    private List<ExcursionDto> _excursions = [];
+    private List<VisitorDto> _visitors = [];
+
+    private DateOnly _start = new(2024, 1, 1);
+    private DateOnly _end = DateOnly.FromDateTime(DateTime.Today);
+    private int _hall = 101;
+    private int _excursionId;
+
+    private bool _themeLoaded;
+    private bool _hallLoaded;
+    private bool _visitorsLoaded;
+
+    protected override Task OnInitializedAsync() => RunAsync(async () =>
+    {
+        _topExhibitions = await Api.GetAsync<List<ExhibitionVisitsDto>>("api/analytics/top-exhibitions");
+        _minExcursions = await Api.GetAsync<List<ExcursionVisitsDto>>("api/analytics/min-visitors-excursions");
+        _excursions = (await Api.GetAllAsync<ExcursionDto>("excursion")).OrderBy(e => e.StartsAt).ToList();
+        _excursionId = _excursions.FirstOrDefault()?.Id ?? 0;
+    });
+
+    private Task LoadThemeStatisticsAsync() => RunAsync(async () =>
+    {
+        _themeStatistics = await Api.GetAsync<List<ThemeStatisticsDto>>(
+            $"api/analytics/theme-statistics?startDate={Format(_start)}&endDate={Format(_end)}");
+        _themeLoaded = true;
+    });
+
+    private Task LoadHallExcursionsAsync() => RunAsync(async () =>
+    {
+        _hallExcursions = await Api.GetAsync<List<ExcursionDto>>(
+            $"api/analytics/excursions-in-hall?hallNumber={_hall}&startDate={Format(_start)}&endDate={Format(_end)}");
+        _hallLoaded = true;
+    });
+
+    private Task LoadVisitorsAsync() => RunAsync(async () =>
+    {
+        _visitors = await Api.GetAsync<List<VisitorDto>>($"api/analytics/visitors-by-excursion/{_excursionId}");
+        _visitorsLoaded = true;
+    });
+
+    private static string Format(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}
