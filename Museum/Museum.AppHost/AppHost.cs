@@ -29,7 +29,7 @@ builder.AddProject<Projects.Museum_Generator_Nats>("museum-generator")
     .WithReference(nats)
     .WaitFor(nats);
 
-builder.AddProject<Projects.Museum_Api>("api")
+var api = builder.AddProject<Projects.Museum_Api>("api", launchProfileName: "https")
     .WithReference(db)
     .WithReference(nats)
     .WithEnvironment("Nats__StreamName", natsStream)
@@ -39,6 +39,17 @@ builder.AddProject<Projects.Museum_Api>("api")
     .WithEnvironment("Auth__Admin__Password", adminPassword)
     .WaitFor(db)
     .WaitFor(nats)
-    .WithHttpHealthCheck("/health");
+    .WithHttpHealthCheck("/health")
+    .WithEndpoint("https", endpoint => endpoint.Port = 51050)
+    .WithEndpoint("http", endpoint => endpoint.Port = 51051);
+
+builder.AddProject<Projects.Museum_Client>("museum-client", launchProfileName: "https")
+    .WithReference(api)
+    .WaitFor(api)
+    .WithExternalHttpEndpoints()
+    .WithEndpoint("https", endpoint => endpoint.Port = 7150)
+    .WithEndpoint("http", endpoint => endpoint.Port = 5250);
+
+builder.Build().Run();
 
 builder.Build().Run();
