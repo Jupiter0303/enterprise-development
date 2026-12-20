@@ -1,5 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
-using Museum.Application.Contracts.Visitors;
+﻿using Museum.Application.Contracts.Visitors;
+using System.ComponentModel.DataAnnotations;
 
 namespace Museum.Client.Models;
 

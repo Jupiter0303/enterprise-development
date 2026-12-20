@@ -51,5 +51,3 @@ builder.AddProject<Projects.Museum_Client>("museum-client", launchProfileName: "
     .WithEndpoint("http", endpoint => endpoint.Port = 5250);
 
 builder.Build().Run();
-
-builder.Build().Run();

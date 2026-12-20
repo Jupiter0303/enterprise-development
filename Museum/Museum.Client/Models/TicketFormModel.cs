@@ -1,6 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations;
-using Museum.Application.Contracts.Tickets;
+﻿using Museum.Application.Contracts.Tickets;
 using Museum.Shared.Enums;
+using System.ComponentModel.DataAnnotations;
 
 namespace Museum.Client.Models;
 
