@@ -133,7 +133,8 @@ else
 
     private async Task DeleteAsync(VisitorDto visitor)
     {
-        if (!await JS.InvokeAsync<bool>("confirm", $"Удалить посетителя {Display.FullName(visitor)}?"))
+        if (!await JS.InvokeAsync<bool>("confirm",
+                $"Удалить посетителя {Display.FullName(visitor)} и все связанные с ним билеты"))
         {
             return;
         }
