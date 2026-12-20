@@ -42,7 +42,7 @@ public sealed class MuseumAppFixture : IAsyncLifetime
         // удаляет генератор и nui 
         // генератор добавлял бы билеты в бд и ломал проверки
         // nui не нужен тестам 
-        foreach (var name in new[] { "museum-generator", "museum-nui" })
+        foreach (var name in new[] { "museum-generator", "museum-nui", "museum-client" })
         {
             builder.Resources.Remove(builder.Resources.Single(r => r.Name == name));
         }
