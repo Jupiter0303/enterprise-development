@@ -1,0 +1,75 @@
+﻿@page "/login"
+@inject AuthService Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Вход</PageTitle>
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5">
+        <div class="card p-4">
+            <h3 class="mb-3">Вход в систему</h3>
+
+            @if (!string.IsNullOrEmpty(error))
+            {
+                <div class="alert alert-danger">@error</div>
+            }
+
+            <EditForm Model="@model" OnValidSubmit="HandleLogin">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="mb-3">
+                    <label class="form-label">Логин</label>
+                    <InputText class="form-control" @bind-Value="model.Username" disabled="@isBusy" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Пароль</label>
+                    <InputText type="password" class="form-control" @bind-Value="model.Password" disabled="@isBusy" />
+                </div>
+
+                <button type="submit" class="btn btn-primary" disabled="@isBusy">
+                    @(isBusy ? "Вход..." : "Войти")
+                </button>
+            </EditForm>
+        </div>
+    </div>
+</div>
+
+@code {
+    private readonly LoginModel model = new();
+    private string error = "";
+    private bool isBusy;
+
+    private async Task HandleLogin()
+    {
+        error = "";
+        isBusy = true;
+        try
+        {
+            await Auth.LoginAsync(model.Username, model.Password);
+            Navigation.NavigateTo("");
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            error = "Неверный логин или пароль";
+        }
+        catch (Exception ex)
+        {
+            error = $"Ошибка входа: {ex.Message}";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private sealed class LoginModel
+    {
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Username { get; set; } = "";
+
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Password { get; set; } = "";
+    }
+}

@@ -1,7 +1,16 @@
 ﻿@page "/"
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Музей</PageTitle>
 
-<h1>Hello, world!</h1>
+<h1>Музей — клиент</h1>
 
-Welcome to your new app.
+<AuthorizeView>
+    <Authorized>
+        <p>Вы вошли как <strong>@context.User.Identity?.Name</strong>.</p>
+        <p>Перейдите в разделы через меню слева: посетители, выставки, аналитика</p>
+    </Authorized>
+    <NotAuthorized>
+        <p>Вы не авторизованы.</p>
+        <a href="login" class="btn btn-primary">Войти</a>
+    </NotAuthorized>
+</AuthorizeView>

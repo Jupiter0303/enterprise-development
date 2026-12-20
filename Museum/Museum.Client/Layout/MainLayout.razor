@@ -1,16 +1,31 @@
 ﻿@inherits LayoutComponentBase
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+@inject AuthService Auth
+@inject NavigationManager Navigation
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+<div class="page d-flex" style="min-height: 100vh;">
+    <aside class="sidebar border-end bg-light" style="width: 220px;">
+        <NavMenu />
+    </aside>
+
+    <main class="flex-grow-1 d-flex flex-column">
+        <div class="top-row px-4 py-2 border-bottom d-flex justify-content-end align-items-center">
+            <AuthorizeView>
+                <Authorized>
+                    <span class="me-3">Пользователь: @context.User.Identity?.Name</span>
+                    <button class="btn btn-outline-danger btn-sm" @onclick="Logout">Выйти</button>
+                </Authorized>
+                <NotAuthorized>
+                    <a href="login" class="btn btn-primary btn-sm">Войти</a>
+                </NotAuthorized>
+            </AuthorizeView>
         </div>
 
-        <article class="content px-4">
+        <article class="content px-4 py-3 flex-grow-1">
             @Body
         </article>
     </main>
 </div>
+
+@code {
+    private async Task Logout() => await Auth.LogoutAsync();
+}
