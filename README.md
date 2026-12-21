@@ -1,109 +1,176 @@
-# Лабораторная работа №3 — «ORM»
+# Лабораторная работа №5 - «Клиент»
 
 **Студент:** Лошманкин Александр  
 **Группа:** 6411  
-**Вариант:** 11 Предметная область: Музей 
-**Стек:** .NET 10, ASP.NET Core Web API, Entity Framework Core, MySQL, .NET Aspire, Docker, Scalar (OpenAPI).
+**Вариант:** 11  
+**Предметная область:** Музей
+
+**Стек:** .NET 10, ASP.NET Core Web API, Blazor WebAssembly, Entity Framework Core, MySQL, NATS JetStream, Bogus, Polly, .NET Aspire, Docker, Scalar (OpenAPI), JWT.
 
 ## Описание проекта
 
-Реализация серверного приложения REST API для предметной области «Музей». 
-В рамках третьей лабораторной работы приложение переведено с хранения данных в оперативной памяти на полноценную реляционную базу данных **MySQL**. Управление схемой БД и начальное заполнение реализованы через миграции **Entity Framework Core**. Развёртывание базы данных и самого API автоматизировано с помощью оркестратора **.NET Aspire**.
+Реализация серверного приложения REST API и клиентского приложения на Blazor WebAssembly для предметной области «Музей» с отдельным сервисом генерации данных и передачей контрактов через брокер сообщений NATS JetStream.
 
-### Архитектура и слои
+В рамках пятой лабораторной работы добавлены:
 
-Архитектура построена по принципам Чистой Архитектуры:
+- standalone-клиент `Museum.Client` на Blazor WebAssembly;
+- интеграция клиента в оркестрацию .NET Aspire (service discovery, CORS);
+- JWT-аутентификация на стороне клиента (вход, хранение токена, выход при 401);
+- гриды (таблицы) для основных сущностей предметной области;
+- detail-редактирование (формы создания/изменения) с валидацией;
+- отдельная страница для вывода аналитических запросов.
 
-- `Museum.Domain` — доменные сущности (`Visitor`, `Exhibition`, `Excursion`, `Ticket`), интерфейсы и генератор тестовых данных (`DataSeeder`).
-- `Museum.Application.Contracts` — DTO и интерфейсы сервисов.
-- `Museum.Application` — бизнес-логика (сервисы, маппинг, аналитика).
-- `Museum.Infrastructure.InMemory` — альтернативная реализация репозиториев для хранения данных в оперативной памяти.
-- **`Museum.Infrastructure.EfCore` — новый слой инфраструктуры.** Содержит `MuseumDbContext`, реализацию репозиториев через EF Core, design-time фабрику и миграции.
-- `Museum.Api` — контроллеры, обработка исключений и настройка DI.
-- **`Museum.AppHost` и `Museum.ServiceDefaults` — проекты Aspire.** Отвечают за оркестрацию (запуск Docker-контейнера с MySQL), телеметрию и health checks.
-- **`Museum.Domain.Tests`** — юнит-тесты бизнес-логики.
-- **`Museum.IntegrationTests`** — интеграционные тесты (поднимают Aspire с реальной БД и проверяют API и схему БД).
+## Архитектура и слои
+
+- `Museum.Domain` - доменные сущности (`Visitor`, `Exhibition`, `Excursion`, `Ticket`), интерфейсы и `DataSeeder`.
+- `Museum.Application.Contracts` - DTO, интерфейсы сервисов, контракты JWT (`LoginRequest`, `TokenResponse`, `ITokenService`).
+- `Museum.Application` - бизнес-логика (CRUD-сервисы, аналитика, маппинг, `TokenService`, `ReceiveTickets`).
+- `Museum.Infrastructure.InMemory` - репозитории для хранения в оперативной памяти.
+- `Museum.Infrastructure.EfCore` - `MuseumDbContext`, EF Core-репозитории, миграции.
+- `Museum.Infrastructure.Nats` - durable-консьюмер `MuseumNatsConsumer` (Ack/Nak/Term, `IServiceScopeFactory`), настройки и DI-расширение.
+- `Museum.Generator` - библиотека генерации (`TicketGenerator`, `TicketGeneratorService`, `IProducerService`, `GeneratorOptions`).
+- `Museum.Generator.Nats` - Worker-хост продюсера (`MuseumNatsProducer`): публикация в JetStream, ретраи Polly.
+- `Museum.Api` - контроллеры, JWT-аутентификация, CORS, обработка исключений, подключение консьюмера.
+- `Museum.Client` - Blazor WebAssembly-клиент: страницы (`Login`, `Home`, `Visitors`, `Exhibitions`, `Excursions`, `Tickets`, `Analytics`), сервисы (`AuthService`, `CrudApiService`, `UnauthorizedHandler`, `ApiException`), модели форм (`VisitorFormModel`, `TicketFormModel`, `ExcursionFormModel`), `Display`.
+- `Museum.AppHost` и `Museum.ServiceDefaults` - оркестрация в Aspire, телеметрия и health checks.
+- `Museum.Domain.Tests`, `Museum.Application.Tests`, `Museum.IntegrationTests` - тесты.
 
 ## Реализованный функционал
 
-### 1. CRUD-операции
-Для сущностей `Visitor`, `Exhibition`, `Excursion` и `Ticket` реализованы базовые операции:
-- `GET /api/{resource}` — получение списка (200).
-- `GET /api/{resource}/{id}` — получение по ID (200, 404).
-- `POST /api/{resource}` — создание (201).
-- `PUT /api/{resource}/{id}` — обновление (200, 400, 404).
-- `DELETE /api/{resource}/{id}` — удаление (204).
+### 1. Генератор и передача контрактов
 
-Также реализованы **маршруты для связанных коллекций**:
-- `GET /api/Visitor/{id}/tickets` — билеты посетителя.
-- `GET /api/Excursion/{id}/tickets` — билеты экскурсии.
-- `GET /api/Excursion/{id}/exhibitions` — выставки в рамках экскурсии.
-- `GET /api/Exhibition/{id}/excursions` — экскурсии, посещающие выставку.
+- `Museum.Generator.Nats` генерирует случайные билеты (`TicketCreateUpdateDto`) через **Bogus** и отправляет их пакетами в NATS JetStream.
+- Стрим `museum` и сабджект `museum.tickets` создаются при первой публикации.
+- Генератор не ссылается на серверные проекты, кроме `Museum.Application.Contracts`.
+- Настроены ретраи: `RetryOnInitialConnect` у клиента NATS и политика **Polly** (до 10 попыток, экспоненциальная задержка, джиттер) с пересозданием стрима при сбое.
 
-### 2. Аналитические запросы
-В `AnalyticsController` вынесены 5 запросов из ЛР1:
+### 2. Приём и сохранение в БД
 
-| Запрос | HTTP-метод |
-| --- | --- |
-| Топ-5 выставок по уникальным посетителям | `GET /api/Analytics/top-exhibitions` |
-| Экскурсии с минимальным количеством участников | `GET /api/Analytics/min-visitors-excursions` |
-| Сводная статистика по темам за период | `GET /api/Analytics/theme-statistics?startDate=2024-01-01&endDate=2024-12-31` |
-| Экскурсии в зале за период | `GET /api/Analytics/excursions-in-hall?hallNumber=101&startDate=2024-01-01&endDate=2024-12-31` |
-| Посетители экскурсии (сортировка по ФИО) | `GET /api/Analytics/visitors-by-excursion/1` |
+- `MuseumNatsConsumer` читает сообщения durable-консьюмером `museum-tickets-receiver`.
+- Успешная обработка - `Ack`, битый JSON - `Term` (без повторов), временная ошибка - `Nak` с задержкой.
+- На каждое сообщение создаётся отдельный DI-scope для `ITicketService`.
+- `ITicketService.ReceiveTickets` сохраняет валидные билеты, пропускает билеты с несуществующими `ExcursionId` / `VisitorId` и пробрасывает инфраструктурные ошибки для `Nak`.
 
-### 3. Валидация и обработка ошибок
-- Валидация входящих DTO (DataAnnotations, `IValidatableObject`, проверка `EnumDataType`).
-- Глобальный обработчик исключений (`RelatedEntityExceptionHandler`) возвращает **400 Bad Request** с описанием, если передан ID несуществующей связанной сущности (например, при создании билета на несуществующую экскурсию).
-- Логирование работы контроллеров и служб.
+### 3. Аутентификация
+
+- `POST /api/auth/login` выдаёт JWT по логину/паролю администратора (`admin/admin` в dev-конфигурации через `AppHost`).
+- Токен подписывается HS256, проверяются `Issuer`, `Audience`, срок и подпись.
+- CRUD и аналитика закрыты атрибутом `[Authorize]`; логин и `/health` открыты.
+
+В клиенте реализованы:
+
+- страница `/login`;
+- сохранение токена в `localStorage`;
+- восстановление сессии (`AuthService : AuthenticationStateProvider`);
+- подстановка Bearer-токена в запросы;
+- автоматический разлогин при ответе `401` (`UnauthorizedHandler`).
+
+### 4. CRUD и аналитика
+
+CRUD-операции и 5 аналитических запросов из ЛР1 сохранены и защищены JWT:
+
+- `GET /api/Analytics/top-exhibitions`
+- `GET /api/Analytics/min-visitors-excursions`
+- `GET /api/Analytics/theme-statistics`
+- `GET /api/Analytics/excursions-in-hall`
+- `GET /api/Analytics/visitors-by-excursion/{id}`
+
+### 5. Клиент на Blazor WebAssembly
+
+**Гриды сущностей:**
+
+- `/visitors` - посетители;
+- `/exhibitions` - выставки, с фильтром по тематике;
+- `/excursions` - экскурсии;
+- `/tickets` - билеты.
+
+**Detail с редактированием:**
+
+На страницах списков реализованы формы создания и редактирования с кнопками «Изменить», «Сохранить» и «Удалить».
+
+Формы используют отдельные `*FormModel` поверх init-only DTO с валидацией (`DataAnnotations`, `IValidatableObject`) и нормализацией полей в `ToDto()`.
+
+**Аналитика:**
+
+Отдельная страница `/analytics` выводит все 5 аналитических запросов с параметрами периода, зала и экскурсии, а также обработкой пустых состояний.
+
+**Обработка ошибок:**
+
+- `ApiException` с разбором `ProblemDetails` от сервера;
+- базовый класс `ApiPage` (`Busy`, `Error`, `RunAsync`).
+
+**Интеграция с Aspire:**
+
+- `Museum.Client` добавлен в `AppHost` с `WithReference(api)`;
+- настроен CORS для origin'ов клиента (`7150` / `5250`);
+- `HttpClient` использует service discovery (`https+http://api`).
 
 ## Запуск приложения
 
 ### Предварительные требования
 
 - **.NET 10 SDK**
-- **Docker Desktop** (должен быть запущен для работы MySQL)
+- **Docker Desktop**
 
+### Запуск через Aspire
 
-### Способ 1: Запуск через Aspire
+Выполните команды из корневой папки решения:
 
-Перейдите в корень решения и выполните:
-
-```sh
+```bash
 dotnet restore Museum.slnx
 dotnet run --project Museum.AppHost
-
 ```
 
-1. Aspire автоматически скачает образ MySQL, поднимет контейнер и запустит API.
-2. В консоли появится ссылка на **Aspire Dashboard**. Откройте её.
-3. В дашборде дождитесь, пока все ресурсы (`mysql`, `api`) станут зелёными (`Running`).
-4. Перейдите по ссылке на ресурс `api`, добавьте в конце URL `/scalar` — откроется интерфейс Scalar для тестирования API.
+После запуска:
 
-### Способ 2: Запуск в режиме In-Memory
+1. Aspire поднимет `mysql`, `museum-nats`, `museum-nui`, `museum-generator`, `api` и `museum-client`.
+2. В **Aspire Dashboard** дождитесь статуса `Running` у всех ресурсов.
+3. **Клиент (Blazor WASM):** `https://localhost:7150` (логин/пароль: `admin` / `admin`).
+4. **NATS NUI:** `http://localhost:31311` (host `museum-nats`, port `4222`, user/password `museum`).
+5. **API / Scalar:** откройте ссылку `api` из дашборда (`https://localhost:51050`) и добавьте `/scalar`.
 
-Если Docker недоступен, можно запустить API без базы данных. В файле `Museum.Api/appsettings.json` измените параметр:
+Для проверки API:
+
+- `GET /api/visitor` без токена → `401`.
+- `POST /api/auth/login` с телом запроса:
 
 ```json
-"Storage": {
-  "Provider": "InMemory"
+{
+  "username": "admin",
+  "password": "admin"
 }
 ```
-Затем запустите API напрямую (без Aspire):
 
+В ответе будет получен `accessToken`.
+
+С заголовком `Authorization: Bearer <token>` защищённые эндпоинты возвращают `200`.
+
+### Режим In-Memory
+
+В `Museum.Api/appsettings.json` установите:
+
+```json
+{
+  "Storage": {
+    "Provider": "InMemory"
+  }
+}
 ```
-dotnet run --project Museum/Museum.Api
-```
+
+После этого запустите API без Aspire.
 
 ## Тестирование
-В проекте настроены два уровня тестирования:
 
-1. **Юнит-тесты (`Museum.Domain.Tests`)** — проверяют бизнес-логику и алгоритмы аналитики в изоляции от базы данных (используют `DataSeeder` в памяти).
-2. **Интеграционные тесты (`Museum.IntegrationTests`)** — используют пакет `Aspire.Hosting.Testing` (`DistributedApplicationTestingBuilder`). При запуске тестов автоматически поднимается полноценное Aspire-приложение с реальным контейнером MySQL в Docker. Тесты проверяют HTTP-эндпоинты (CRUD, аналитика) и напрямую заглядывают в базу данных.
+- `Museum.Domain.Tests` - аналитика и LINQ-запросы из ЛР1.
+- `Museum.Application.Tests` - тесты `ReceiveTickets` (валидный батч, пропуск билета с несуществующим посетителем, проброс инфраструктурной ошибки).
+- `Museum.IntegrationTests` - поднимают тестовый AppHost без генератора, NUI и клиента; проверяют CRUD, БД, аналитику и JWT. Фикстура логинится под администратором и подставляет Bearer-токен в `HttpClient`.
 
-Запуск всех тестов локально:
-```sh
+Запуск всех тестов:
+
+```bash
 dotnet test Museum.slnx
-
 ```
 
-**CI/CD:** При каждом пуше в ветку `main` или `lab3` автоматически запускается пайплайн в **GitHub Actions**, который собирает проект и прогоняет все тесты (включая интеграционные с запуском Docker).
+## CI/CD
+
+При пуше и создании Pull Request GitHub Actions выполняет сборку всего решения и прогоняет все тесты, включая интеграционные.
